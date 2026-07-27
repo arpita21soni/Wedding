@@ -99,70 +99,7 @@ function initContactForm() {
   });
 }
 
-function initRSVPPasswordGate() {
 
-  const gateForm = document.getElementById('rsvp-password-form');
-  const passwordInput = document.getElementById('rsvp-password-input');
-  const message = document.getElementById('rsvp-password-message');
-  const typeformContainer = document.getElementById('typeform-container');
-
-  if (!gateForm || !passwordInput || !message || !typeformContainer) return;
-
-  const RSVP_PASSWORD = 'invite2026';
-
-  gateForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-
-    const enteredCode = passwordInput.value.trim();
-    if (enteredCode.toLowerCase() === RSVP_PASSWORD.toLowerCase()) {
-      // Hide password form and show Typeform
-      gateForm.style.display = 'none';
-      typeformContainer.style.display = 'block';
-      message.textContent = '';
-      message.classList.remove('error');
-    } else {
-      message.textContent = 'That code is not correct. Please use the invitation code from your invite.';
-      message.classList.add('error');
-    }
-  });
-}
-
-function initRSVPFormSubmission() {
-  const form = document.getElementById('rsvp-form');
-  if (!form) return;
-
-  // Google Apps Script Web App endpoint
-  const RSVP_SUBMIT_URL = 'https://script.google.com/macros/s/AKfycby4mSytjbMn0X0fPSjogeofPJmgZGVcvTC1cGmO7mEv5b90nbFFgYZGD11iTiXENwpYJQ/exec';
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-
-    const formData = new FormData(form);
-    const data = Object.fromEntries(formData.entries());
-
-    try {
-      const response = await fetch(RSVP_SUBMIT_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(data),
-      });
-
-      if (response.ok) {
-        showSuccessMessage('Your RSVP has been submitted! Thank you for confirming.');
-        form.reset();
-      } else {
-        const text = await response.text();
-        console.error('RSVP submission failed', response.status, text);
-        showSuccessMessage(`Your RSVP could not be submitted right now: ${response.status}. Please try again later.`, 'info');
-      }
-    } catch (error) {
-      console.error('RSVP submission error', error);
-      showSuccessMessage(`Unable to submit at the moment. ${error.message}`, 'info');
-    }
-  });
-}
 
 // Show Success Message
 function showSuccessMessage(message, type = 'success') {
@@ -269,91 +206,12 @@ function initGalleryLightbox() {
 
 // Initialize all functions when DOM is ready
 
-function initInvitationReveal() {
-  const envelopeOverlay = document.getElementById('envelope-overlay');
-  const audio = document.getElementById('wedding-audio');
-  const musicToggle = document.getElementById('music-toggle');
-
-  if (!envelopeOverlay || !audio || !musicToggle) return;
-
-  let isOpening = false;
-  audio.controls = false;
-  audio.volume = 0.7;
-  audio.muted = true;
-
-  function syncMusicButton() {
-    const isMuted = audio.muted || audio.paused;
-    musicToggle.classList.toggle('is-muted', isMuted);
-    musicToggle.setAttribute('aria-pressed', String(!isMuted));
-    musicToggle.setAttribute('aria-label', isMuted ? 'Unmute background music' : 'Mute background music');
-    musicToggle.innerHTML = isMuted ? '&#9834;' : '&#9835;';
-  }
-
-  async function startMusic() {
-    audio.muted = false;
-
-    try {
-      await audio.play();
-    } catch (error) {
-      audio.muted = true;
-    }
-
-    syncMusicButton();
-  }
-
-  function finishOpening() {
-    envelopeOverlay.classList.add('is-open');
-    document.body.classList.remove('invitation-locked');
-    document.body.classList.add('invitation-open');
-    musicToggle.classList.remove('hidden');
-    syncMusicButton();
-  }
-
-  function openInvitation() {
-    if (isOpening) return;
-
-    isOpening = true;
-    envelopeOverlay.classList.add('is-opening');
-    startMusic();
-    window.setTimeout(finishOpening, 4600);
-  }
-
-  envelopeOverlay.addEventListener('click', openInvitation);
-  envelopeOverlay.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      openInvitation();
-    }
-  });
-
-  musicToggle.addEventListener('click', async () => {
-    if (audio.paused || audio.muted) {
-      audio.muted = false;
-
-      try {
-        await audio.play();
-      } catch (error) {
-        audio.muted = true;
-      }
-    } else {
-      audio.muted = true;
-    }
-
-    syncMusicButton();
-  });
-
-  syncMusicButton();
-}
 
 document.addEventListener('DOMContentLoaded', () => {
   initMobileMenu();
   initFAQ();
   initGuestBookForm();
   initContactForm();
-  if (document.getElementById('rsvp-password-form')) {
-    initRSVPPasswordGate();
-  }
   initSmoothScroll();
   initGalleryLightbox();
-  initInvitationReveal();
 });
