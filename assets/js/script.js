@@ -269,26 +269,80 @@ function initGalleryLightbox() {
 
 // Initialize all functions when DOM is ready
 
-function initWeddingAudio() {
+function initInvitationReveal() {
+  const envelopeOverlay = document.getElementById('envelope-overlay');
   const audio = document.getElementById('wedding-audio');
-  const muteBtn = document.getElementById('mute-btn');
-  if (!audio || !muteBtn) return;
+  const musicToggle = document.getElementById('music-toggle');
+
+  if (!envelopeOverlay || !audio || !musicToggle) return;
+
+  let isOpening = false;
   audio.controls = false;
-  const isMuted = localStorage.getItem('wedding-audio-muted') === 'true';
-  if (!isMuted) {
-    audio.muted = false;
-  }
-  muteBtn.innerText = isMuted ? '🔇' : '🔊';
   audio.volume = 0.7;
-  // Try to play immediately
-  setTimeout(() => {
-    audio.play().catch(() => {});
-  }, 0);
-  muteBtn.onclick = () => {
-    audio.muted = !audio.muted;
-    muteBtn.innerText = audio.muted ? '🔇' : '🔊';
-    localStorage.setItem('wedding-audio-muted', audio.muted);
-  };
+  audio.muted = true;
+
+  function syncMusicButton() {
+    const isMuted = audio.muted || audio.paused;
+    musicToggle.classList.toggle('is-muted', isMuted);
+    musicToggle.setAttribute('aria-pressed', String(!isMuted));
+    musicToggle.setAttribute('aria-label', isMuted ? 'Unmute background music' : 'Mute background music');
+    musicToggle.innerHTML = isMuted ? '&#9834;' : '&#9835;';
+  }
+
+  async function startMusic() {
+    audio.muted = false;
+
+    try {
+      await audio.play();
+    } catch (error) {
+      audio.muted = true;
+    }
+
+    syncMusicButton();
+  }
+
+  function finishOpening() {
+    envelopeOverlay.classList.add('is-open');
+    document.body.classList.remove('invitation-locked');
+    document.body.classList.add('invitation-open');
+    musicToggle.classList.remove('hidden');
+    syncMusicButton();
+  }
+
+  function openInvitation() {
+    if (isOpening) return;
+
+    isOpening = true;
+    envelopeOverlay.classList.add('is-opening');
+    startMusic();
+    window.setTimeout(finishOpening, 4600);
+  }
+
+  envelopeOverlay.addEventListener('click', openInvitation);
+  envelopeOverlay.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      openInvitation();
+    }
+  });
+
+  musicToggle.addEventListener('click', async () => {
+    if (audio.paused || audio.muted) {
+      audio.muted = false;
+
+      try {
+        await audio.play();
+      } catch (error) {
+        audio.muted = true;
+      }
+    } else {
+      audio.muted = true;
+    }
+
+    syncMusicButton();
+  });
+
+  syncMusicButton();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -301,5 +355,5 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   initSmoothScroll();
   initGalleryLightbox();
-  initWeddingAudio();
+  initInvitationReveal();
 });
